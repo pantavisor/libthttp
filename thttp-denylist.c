@@ -1,4 +1,4 @@
-#include "mbedtls/config.h"
+#include "mbedtls/version.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -145,7 +145,11 @@ int thttp_denylist_contains(const thttp_denylist_t *dl, const mbedtls_x509_crt *
 
 	if (!dl || !dl->count || !crt || !crt->pk_raw.p || !crt->pk_raw.len)
 		return 0;
+#if MBEDTLS_VERSION_MAJOR >= 3
+	if (mbedtls_sha256(crt->pk_raw.p, crt->pk_raw.len, h, 0))
+#else
 	if (mbedtls_sha256_ret(crt->pk_raw.p, crt->pk_raw.len, h, 0))
+#endif
 		return 0;
 	return bsearch(h, dl->hashes, dl->count, HASH_LEN, hash_cmp) != NULL;
 }
