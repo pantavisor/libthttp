@@ -20,11 +20,7 @@
  * SOFTWARE.
  */
 
-#if !defined(MBEDTLS_CONFIG_FILE)
-#include "mbedtls/config.h"
-#else
-#include MBEDTLS_CONFIG_FILE
-#endif
+#include "mbedtls/version.h"
 
 #if defined(MBEDTLS_PLATFORM_C)
 #include "mbedtls/platform.h"
@@ -37,14 +33,18 @@
 #define mbedtls_printf    printf
 #endif
 
-#include "mbedtls/net.h"
+#include "mbedtls/net_sockets.h"
 #include "mbedtls/debug.h"
 #include "mbedtls/ssl.h"
 #include "mbedtls/entropy.h"
 #include "mbedtls/ctr_drbg.h"
 #include "mbedtls/error.h"
-#include "mbedtls/certs.h"
 #include "mbedtls/x509_crt.h"
+
+#if MBEDTLS_VERSION_MAJOR >= 3 &&                                              \
+    (defined(MBEDTLS_PSA_CRYPTO_C) || defined(MBEDTLS_PSA_CRYPTO_CLIENT))
+#include "psa/crypto.h"
+#endif
 
 
 #include <arpa/inet.h>
@@ -574,6 +574,13 @@ do_ctx_connect_tls (int fd,
 	}
 
 	mbedtls_entropy_init(&ctx->entropy);
+#if MBEDTLS_VERSION_MAJOR >= 3 &&                                              \
+    (defined(MBEDTLS_PSA_CRYPTO_C) || defined(MBEDTLS_PSA_CRYPTO_CLIENT))
+	if ((ret = psa_crypto_init()) != 0) {
+		mbedtls_printf(" failed\n  ! psa_crypto_init returned %d\n", ret);
+		goto exit;
+	}
+#endif
 	if( ( ret = mbedtls_ctr_drbg_seed( &ctx->ctr_drbg, mbedtls_entropy_func, &ctx->entropy,
 					   (const unsigned char *) pers,
 					   strlen( pers ) ) ) != 0 )
